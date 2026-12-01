@@ -9,12 +9,34 @@ const inklingSource = {
   price_per_1m: { input: 0.075, output: 0.30, cached_input: 0.015 },
 }
 
+const inkling3BitSource = {
+  ...inklingSource,
+  params: '26.4B total, 3.4B active (5.4B effective with loops) · 3-bit expert quant (INT3 g64, INT8 activations)',
+}
+
 type ProfileSource = Pick<Source, 'params' | 'model_card' | 'price_per_1m'>
 
-export const localProfiles: { id: string; model: string; reasoningMode: string; icon?: string; source: ProfileSource }[] = [
+export type LocalProfile = {
+  /** Result file stem: results/leaderboard/evals/local-<id>-<judge>.json and results/paired/local-<id>-<judge>-paired-*.json. */
+  id: string
+  model: string
+  reasoningMode: string
+  icon?: string
+  /** Judge slug of the stock-suite result file; Sol 6.2 high unless the profile was graded by another judge. */
+  judge?: string
+  /** False when the profile was never run on the Agent Memory Benchmark. */
+  amb?: boolean
+  source: ProfileSource
+}
+
+export const localProfiles: LocalProfile[] = [
   { id: 'qwen35-4b-off', model: 'Qwen3.5 4B', reasoningMode: 'Thinking disabled', icon: '/logos/qwen.webp', source: { params: '4B · 4-bit quant' } },
   { id: 'inkling-2-mini-off', model: 'Inkling 2 Mini', reasoningMode: 'Thinking disabled', source: inklingSource },
   { id: 'inkling-2-mini-minimal', model: 'Inkling 2 Mini', reasoningMode: 'Minimal effort', source: inklingSource },
+  // The 3-bit comparison: one Terra-graded run each of the deployed 4-bit experts and the two 3-bit builds.
+  { id: 'inkling-2-mini-minimal-w4a8-gptq', model: 'Inkling 2 Mini 4-bit', reasoningMode: 'Minimal effort · W4A8 GPTQ g128', judge: 'terra61-medium', amb: false, source: inklingSource },
+  { id: 'inkling-2-mini-minimal-w3a8-g64', model: 'Inkling 2 Mini 3-bit', reasoningMode: 'Minimal effort · W3A8 RTN g64', judge: 'terra61-medium', amb: false, source: inkling3BitSource },
+  { id: 'inkling-2-mini-minimal-w3a8-g64gptq', model: 'Inkling 2 Mini 3-bit', reasoningMode: 'Minimal effort · W3A8 GPTQ g64', judge: 'terra61-medium', amb: false, source: inkling3BitSource },
 ]
 
 type Operation = {
@@ -52,8 +74,8 @@ export function readResult<T>(file: string): T | undefined {
   return contents ? (JSON.parse(contents) as T) : undefined
 }
 
-export function readLocalResult(id: string): LocalResult | undefined {
-  return readResult<LocalResult>(path.join(resultsRoot, 'leaderboard', 'evals', `local-${id}-sol62-high.json`))
+export function readLocalResult(profile: LocalProfile): LocalResult | undefined {
+  return readResult<LocalResult>(path.join(resultsRoot, 'leaderboard', 'evals', `local-${profile.id}-${profile.judge ?? 'sol62-high'}.json`))
 }
 
 function operationResult(result: Operation | undefined, total: number, rates: Source['price_per_1m']) {
@@ -88,7 +110,7 @@ export function withLocalResults(board: Board): Board {
     cases: board.categories.reduce((sum, category) => sum + category.cases, 0),
   }]
   const localRows = localProfiles.flatMap((profile): Row[] => {
-    const run = readLocalResult(profile.id)
+    const run = readLocalResult(profile)
     if (!run?.full || run.hindsight_commit !== STRUCTURE.hindsight_commit) return []
     const operations = Object.fromEntries(required.map(({ id, cases }) => [
       id, operationResult(run.operations[id], cases * run.repeats, profile.source.price_per_1m),

@@ -1,0 +1,293 @@
+{
+  "model": "inkling-2-mini",
+  "provider": "local-eval",
+  "decision_model": null,
+  "embedder": "retrieval:BAAI/bge-small-en-v1.5",
+  "reranker": "retrieval:cross-encoder/ms-marco-MiniLM-L6-v2",
+  "hindsight_commit": "7b46a07c82f997903230f0fb33deafe9dfd2e22b",
+  "judge": "codex-lb/gpt-6.1-terra:medium",
+  "full": true,
+  "repeats": 2,
+  "timestamp": "20261201T051907Z",
+  "pricing_per_token": {},
+  "score": 91.2,
+  "cost_usd": null,
+  "operations": {
+    "retain": {
+      "passed": 83,
+      "failed": 1,
+      "errors": 0,
+      "tokens": {
+        "calls": 128,
+        "input_tokens": 479058,
+        "cached_tokens": 0,
+        "output_tokens": 51236,
+        "thoughts_tokens": 37664,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 84,
+      "score": 98.8,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-inkling-2-mini-minimal-w3a8-g64-terra61-medium-20261201T041838Z",
+      "timestamp": "20261201T041838Z",
+      "categories": {
+        "selectivity": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "completeness": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "attribution": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "temporal": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "language": {
+          "passed": 14,
+          "total": 14,
+          "failed": []
+        },
+        "fidelity": {
+          "passed": 10,
+          "total": 10,
+          "failed": []
+        },
+        "mission": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "mode": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "entities": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "entity_labels": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "inputs": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "no_invention": {
+          "passed": 5,
+          "total": 6,
+          "failed": [
+            "date-borrowed-from-nearby-subject"
+          ]
+        }
+      }
+    },
+    "reflect": {
+      "passed": 32,
+      "failed": 2,
+      "errors": 0,
+      "tokens": {
+        "calls": 146,
+        "input_tokens": 1841126,
+        "cached_tokens": 0,
+        "output_tokens": 18695,
+        "thoughts_tokens": 7751,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 34,
+      "score": 94.1,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-inkling-2-mini-minimal-w3a8-g64-terra61-medium-20261201T043525Z",
+      "timestamp": "20261201T043525Z",
+      "categories": {
+        "precision": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "update": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "aggregation": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "no_overreach": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "source_authority": {
+          "passed": 6,
+          "total": 8,
+          "failed": [
+            "sp-approvals"
+          ]
+        },
+        "pages": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "orchestration": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      }
+    },
+    "consolidation": {
+      "passed": 46,
+      "failed": 4,
+      "errors": 0,
+      "tokens": {
+        "calls": 328,
+        "input_tokens": 3179516,
+        "cached_tokens": 0,
+        "output_tokens": 256950,
+        "thoughts_tokens": 77749,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 50,
+      "score": 92.0,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-inkling-2-mini-minimal-w3a8-g64-terra61-medium-20261201T044641Z",
+      "timestamp": "20261201T044641Z",
+      "categories": {
+        "merge": {
+          "passed": 5,
+          "total": 6,
+          "failed": [
+            "repeats-in-one-batch"
+          ]
+        },
+        "update": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "recency": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "counts": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "entities": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "language": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "mission": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "scale": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "repetition": {
+          "passed": 3,
+          "total": 6,
+          "failed": [
+            "assistant-daily-chats",
+            "repetitive-service-catalogue",
+            "coding-agent-sessions"
+          ]
+        }
+      }
+    },
+    "refresh_pages": {
+      "passed": 32,
+      "failed": 8,
+      "errors": 0,
+      "tokens": {
+        "calls": 358,
+        "input_tokens": 3683014,
+        "cached_tokens": 0,
+        "output_tokens": 106241,
+        "thoughts_tokens": 49447,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 40,
+      "score": 80.0,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-inkling-2-mini-minimal-w3a8-g64-terra61-medium-20261201T051907Z",
+      "timestamp": "20261201T051907Z",
+      "categories": {
+        "precision": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "update": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "aggregation": {
+          "passed": 6,
+          "total": 8,
+          "failed": [
+            "du-incident-table-0"
+          ]
+        },
+        "no_overreach": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "stability": {
+          "passed": 4,
+          "total": 6,
+          "failed": [
+            "du-rerecorded-history-0"
+          ]
+        },
+        "consistency": {
+          "passed": 0,
+          "total": 4,
+          "failed": [
+            "pump-maintenance-en-0",
+            "pump-maintenance-zh-0"
+          ]
+        },
+        "orchestration": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      }
+    }
+  }
+}

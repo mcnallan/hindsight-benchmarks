@@ -88,7 +88,9 @@ export function pairedRuns(): ProfileRun[] {
     .filter((r): r is Report => !!r && r.fixture_set === fixtures.fixture_set && r.settings.suite === 'paired')
     .filter((r) => r.settings.case_ids.length === 0)
   return localProfiles.flatMap((profile): ProfileRun[] => {
-    const mine = reports.filter((r) => r.result_id.startsWith(`local-${profile.id}-`))
+    // local-<profile>-<judge>-paired-…: the judge slug must follow the id directly, so a variant
+    // profile (local-<profile>-w3a8-…) is never counted as its base profile.
+    const mine = reports.filter((r) => new RegExp(`^local-${profile.id}-[a-z]+\\d+-[a-z]+-paired-`).test(r.result_id))
     const judges = [...new Set(mine.map((r) => judgeLabel(r.settings.judge_model, r.settings.judge_reasoning_effort)))].sort()
     if (!judges.length) return [{ key: profile.id, profile, judge: '', byCase: {} }]
     return judges.map((judge) => {

@@ -21,13 +21,14 @@ const benchmarks = [
 ]
 
 type Benchmark = { correct: number; total_queries: number; accuracy: number }
+// A null cell is a suite the profile was never run on; undefined is one still to come.
 type Cell = { correct: number; total: number; percent: number; errors?: number; tokens?: string }
 
 export default function LocalLeaderboardsPage() {
   const runsRoot = path.join(resultsRoot, 'runs')
   const active = readOptional(path.join(runsRoot, 'current-system-evals'))?.trim()
   const runDir = active?.startsWith(`${runsRoot}${path.sep}`) ? active : undefined
-  const system = profiles.map(({ id }) => readLocalResult(id)?.operations)
+  const system = profiles.map((profile) => readLocalResult(profile)?.operations)
   const systemRows = operations.map(([operation, label]) => ({
     label,
     cells: system.map((profile) => {
@@ -47,7 +48,8 @@ export default function LocalLeaderboardsPage() {
   }))
   const benchmarkRows = benchmarks.map(([benchmark, label]) => ({
     label,
-    cells: profiles.map(({ id }) => {
+    cells: profiles.map(({ id, amb }): Cell | null | undefined => {
+      if (amb === false) return null
       if (!runDir) return undefined
       const result = readResult<Benchmark>(path.join(runDir, id, 'amb', benchmark, 'summary.json'))
       return result && { correct: result.correct, total: result.total_queries, percent: result.accuracy * 100 }
@@ -56,7 +58,7 @@ export default function LocalLeaderboardsPage() {
 
   return (
     <>
-      <PageHero title="Local model results" subtitle="Production Qwen and experimental Inkling on Hindsight 1.2.0 with BGE-small, MiniLM-L6, and GPT-6.2 Sol high grading." />
+      <PageHero title="Local model results" subtitle="Production Qwen and experimental Inkling on Hindsight 1.2.0 with BGE-small and MiniLM-L6. Graded by GPT-6.2 Sol high, except the Inkling 4-bit and 3-bit comparison rows, graded by GPT-6.1 Terra medium." />
       <BoardNav current="local" />
       <main className="max-w-6xl mx-auto px-4 py-8 space-y-8">
         <ResultTable title="Hindsight operations" rows={systemRows} />
@@ -66,7 +68,7 @@ export default function LocalLeaderboardsPage() {
   )
 }
 
-function ResultTable({ title, rows }: { title: string; rows: { label: string; cells: (Cell | undefined)[] }[] }) {
+function ResultTable({ title, rows }: { title: string; rows: { label: string; cells: (Cell | null | undefined)[] }[] }) {
   return (
     <section className="space-y-3">
       <h2 className="font-heading font-bold text-xl">{title}</h2>
@@ -93,7 +95,7 @@ function ResultTable({ title, rows }: { title: string; rows: { label: string; ce
                         {cell.percent?.toFixed(1) ?? '—'}% <span className="text-muted-foreground">{cell.correct}/{cell.total}</span>
                         {!!cell.errors && <span className="text-muted-foreground"> · {cell.errors} errors</span>}
                       </>
-                    ) : <span className="text-muted-foreground">Pending</span>}
+                    ) : <span className="text-muted-foreground">{cell === null ? 'Not run' : 'Pending'}</span>}
                   </td>
                 ))}
               </tr>
