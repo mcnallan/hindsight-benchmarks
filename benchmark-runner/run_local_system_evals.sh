@@ -4,7 +4,7 @@
 #   run_local_system_evals.sh RUN_DIR QUEUE [--select stock,amb] [--operations OPS] [--cases IDS]
 #                             [--repeats N] [--after-session NAME] [--judge MODEL:EFFORT]
 #
-# QUEUE is qwen, inkling (disabled then minimal) or inkling-minimal. --select picks the
+# QUEUE is qwen, qwen4, inkling (disabled then minimal) or inkling-minimal. --select picks the
 # benchmarks, in this order per profile: stock (the pinned upstream system suite, written to
 # the leaderboard), custom (wording and counterfactual fixtures), paired (stock, wording and
 # counterfactual arms side by side) and amb. The default, stock,amb, is the original queue.
@@ -62,6 +62,7 @@ runner=$PWD
 python=${HS_QUEUE_PYTHON:-$runner/.venv/bin/python}
 case "$queue" in
   qwen) profiles=(qwen35-4b-off) ;;
+  qwen4) profiles=(qwen4-35b-int3-low) ;;
   inkling) profiles=(inkling-2-mini-off inkling-2-mini-minimal) ;;
   inkling-minimal) queue=inkling; profiles=(inkling-2-mini-minimal) ;;
   *) printf 'Unknown queue %s\n' "$queue" >&2; exit 2 ;;
@@ -78,7 +79,23 @@ export PYTHONUNBUFFERED=1
 export HS_BENCH_CODEX_LB_URL=${HS_BENCH_CODEX_LB_URL:-http://127.0.0.1:2455/v1}
 export HS_BENCH_JUDGE_REASONING_EFFORT=$judge_effort HS_PAIRED_JUDGE_MODEL=$judge_model
 : "${CODEX_LB_TOKEN:?missing codex-lb credential}"
-export EVAL_RETRIEVAL_KEY=${EVAL_RETRIEVAL_KEY:-$("$python" -c 'from dotenv import dotenv_values; from pathlib import Path; print(dotenv_values(Path.home() / "Projects/agents-mono/platform/hindsight/.env")["HINDSIGHT_API_LLM_API_KEY"])')}
+if [[ $queue == qwen4 ]]; then
+  export EVAL_RETRIEVAL_KEY=${EVAL_RETRIEVAL_KEY:-unused}
+  export QWEN4_RETRIEVAL_URL=${QWEN4_RETRIEVAL_URL:-http://192.168.39.244:8184}
+  port_file=$(mktemp "$run_dir/reranker-port.XXXXXX")
+  "$python" "$runner/serve_tei_reranker.py" "$QWEN4_RETRIEVAL_URL" \
+    cross-encoder/ms-marco-MiniLM-L6-v2 >"$port_file" 2>"$run_dir/reranker.log" &
+  reranker_pid=$!
+  trap 'kill "$reranker_pid" 2>/dev/null || true; rm -f -- "$port_file"' EXIT
+  for attempt in {1..50}; do
+    [[ ! -s $port_file ]] || break
+    sleep 0.1
+  done
+  [[ -s $port_file ]] || { echo 'TEI reranker proxy failed to start' >&2; exit 1; }
+  export QWEN4_TEI_URL="http://127.0.0.1:$(cat "$port_file")"
+else
+  export EVAL_RETRIEVAL_KEY=${EVAL_RETRIEVAL_KEY:-$("$python" -c 'from dotenv import dotenv_values; from pathlib import Path; print(dotenv_values(Path.home() / "Projects/agents-mono/platform/hindsight/.env")["HINDSIGHT_API_LLM_API_KEY"])')}
+fi
 if [[ $queue == inkling && -z ${INKLING_API_KEY:-} ]]; then
   INKLING_API_KEY=$(ssh -o BatchMode=yes -o ConnectTimeout=10 mcnallan@192.168.39.245 'cat ~/inkling/.env.secret' |
     "$python" -c 'from dotenv import dotenv_values; import sys; print(dotenv_values(stream=sys.stdin)["VLLM_API_KEY"])')
@@ -92,6 +109,11 @@ for profile in "${profiles[@]}"; do
   dir=$run_dir/$profile
   mkdir -p "$dir"
   case "$profile" in
+    qwen4-35b-int3-low)
+      model=qwen4
+      base=${QWEN4_EVAL_BASE_URL:-http://192.168.39.245:18017/v1}
+      control='{"reasoning_effort":"low"}'
+      ;;
     qwen35-4b-off)
       model=qwen3.5-4b
       base=${QWEN_EVAL_BASE_URL:-http://10.10.5.1:8000/v1}
@@ -112,12 +134,13 @@ for profile in "${profiles[@]}"; do
   esac
   config=$dir/evals.json
   [[ $judge_tag == sol62-high ]] || config=$dir/evals-$judge_tag.json
-  "$python" - "$config" "$model" "$base" "$control" "$judge_model" <<'PY'
+  "$python" - "$config" "$model" "$base" "$control" "$judge_model" "$profile" <<'PY'
 import json
+import os
 from pathlib import Path
 import sys
 
-out, model, base, control, judge = sys.argv[1:]
+out, model, base, control, judge, profile = sys.argv[1:]
 config = json.loads(Path("evals.json").read_text())
 config["judge_model"] = judge
 config["providers"]["local-eval"] = {
@@ -127,6 +150,11 @@ config["providers"]["retrieval"] = {
     "base_url": "http://127.0.0.1:4000/v1", "rerank_url": "http://127.0.0.1:4000/v1/rerank",
     "api_key_env": "EVAL_RETRIEVAL_KEY",
 }
+if profile == "qwen4-35b-int3-low":
+    infinity = os.environ["QWEN4_RETRIEVAL_URL"].rstrip("/")
+    config["providers"]["retrieval"].update(
+        base_url=f"{infinity}/v1", rerank_url=os.environ["QWEN4_TEI_URL"], rerank_provider="tei",
+    )
 config["model_settings"][model] = {
     "LLM_EXTRA_BODY": control,
     "RETAIN_MAX_COMPLETION_TOKENS": "16384",
@@ -170,7 +198,7 @@ if any(marker in case_text for case_text in (c.findtext("failure", "") for c in 
 usage = [json.loads(line) for line in (run / "tokens-0.jsonl").read_text().splitlines()]
 calls = sum(row["calls"] for row in usage)
 thoughts = sum(row.get("thoughts_tokens", 0) for row in usage)
-if calls == 0 or (thoughts > 0) != profile.endswith("minimal"):
+if calls == 0 or (thoughts > 0) != profile.endswith(("-minimal", "-low")):
     raise SystemExit(f"Smoke token telemetry disagrees with {profile}: {calls} calls, {thoughts} reasoning tokens")
 print(f"Smoke telemetry: {calls} calls, {thoughts} reasoning tokens; verdicts in {log}")
 PY
@@ -206,7 +234,7 @@ PY
   done
   if want amb; then
     printf '%s %s AMB memory benchmarks\n' "$(date -Is)" "$profile"
-    "$python" "$runner/run_local_amb.py" "$dir" >> "$dir/amb.log" 2>&1
+    "$python" "$runner/run_local_amb.py" "$dir" --config "$config" >> "$dir/amb.log" 2>&1
   fi
 done
 printf '%s %s queue complete\n' "$(date -Is)" "$queue"

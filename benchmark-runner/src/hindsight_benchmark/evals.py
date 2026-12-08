@@ -481,7 +481,7 @@ def main() -> None:
         }
     # Server settings one model needs to be served at all, from evals.json `model_settings`.
     extra_env |= {f"HINDSIGHT_EVAL_SET_{k}": v for k, v in cfg.get("model_settings", {}).get(args.model, {}).items()}
-    # Recall's swaps: the embedder over the provider's OpenAI-style /embeddings, the reranker over its Cohere-style /rerank.
+    # Recall swaps use OpenAI-format embeddings and the configured rerank transport.
     if args.embedder:
         e_name, e_model = args.embedder.split(":", 1)
         e = cfg["providers"][e_name]
@@ -494,12 +494,18 @@ def main() -> None:
     if args.reranker:
         r_name, r_model = args.reranker.split(":", 1)
         r = cfg["providers"][r_name]
-        extra_env |= {
-            "HINDSIGHT_EVAL_SET_RERANKER_PROVIDER": "cohere",
-            "HINDSIGHT_EVAL_SET_RERANKER_COHERE_BASE_URL": r["rerank_url"],
-            "HINDSIGHT_EVAL_SET_RERANKER_COHERE_MODEL": r_model,
-            "HINDSIGHT_EVAL_SET_RERANKER_COHERE_API_KEY": os.environ.get(r["api_key_env"], ""),
-        }
+        if r.get("rerank_provider", "cohere") == "tei":
+            extra_env |= {
+                "HINDSIGHT_EVAL_SET_RERANKER_PROVIDER": "tei",
+                "HINDSIGHT_EVAL_SET_RERANKER_TEI_URL": r["rerank_url"],
+            }
+        else:
+            extra_env |= {
+                "HINDSIGHT_EVAL_SET_RERANKER_PROVIDER": "cohere",
+                "HINDSIGHT_EVAL_SET_RERANKER_COHERE_BASE_URL": r["rerank_url"],
+                "HINDSIGHT_EVAL_SET_RERANKER_COHERE_MODEL": r_model,
+                "HINDSIGHT_EVAL_SET_RERANKER_COHERE_API_KEY": os.environ.get(r["api_key_env"], ""),
+            }
     slug = (f"{args.provider}-{args.model}" + (f"+{args.decision}" if args.decision else "")
             + (f"+embed-{args.embedder}" if args.embedder else "") + (f"+rerank-{args.reranker}" if args.reranker else ""))
     slug = slug.replace("/", "-").replace(":", "-")

@@ -13,6 +13,7 @@ comparison has its own [runner and protocol](LOCAL_QUALITY.md).
 | Profile | Default endpoint and API model | Request controls |
 | --- | --- | --- |
 | `qwen35-4b-off` | Production Dynamo at `http://10.10.5.1:8000/v1` with `qwen3.5-4b` | `chat_template_kwargs.enable_thinking=false` |
+| `qwen4-35b-int3-low` | GPU2 at `http://192.168.39.245:18017/v1` with `qwen4` | `reasoning_effort=low` |
 | `inkling-2-mini-off` | GPU2 HyperInkling at `http://192.168.39.245:18089/v1` with `inkling-2-mini` | `reasoning_effort=none` and `logit_bias={"200008":-100}` |
 | `inkling-2-mini-minimal` | Same GPU2 endpoint and model | `reasoning_effort=minimal` |
 
@@ -35,7 +36,12 @@ to the older retain-only BEAM runner. The system comparisons request up to
 All profiles use BAAI BGE-small-en-v1.5 embeddings and cross-encoder
 MS MARCO MiniLM-L6-v2 reranking through LiteLLM on `127.0.0.1:4000`. Embeddings
 use 384 dimensions, the BGE query instruction, and batches of at most 32 to
-match the serving limit. GPT-6.2 Sol at high effort grades through codex-lb at
+match the serving limit. The `qwen4` queue uses the same models directly on
+GPU1 Infinity, with OpenAI embeddings and TEI reranking. Set
+`QWEN4_EVAL_BASE_URL` or `QWEN4_RETRIEVAL_URL` to change those endpoints.
+Its local TEI adapter names MiniLM in the `/info` request so Infinity can
+identify the reranker in its multi-model deployment.
+GPT-6.2 Sol at high effort grades through codex-lb at
 `http://127.0.0.1:2455/v1`. The configured decision model is disabled. Two Reflect
 cases and two Refresh pages cases per pass use upstream's scripted decision stub
 to test follow-up search orchestration. The public reference boards use a Gemini
@@ -84,6 +90,9 @@ tmux new-session -d -s "hindsight-qwen35-$stamp" -c "$PWD" \
   bash "$PWD/benchmark-runner/run_local_system_evals.sh" "$run_dir" qwen
 tmux new-session -d -s "hindsight-inkling-$stamp" -c "$PWD" \
   bash "$PWD/benchmark-runner/run_local_system_evals.sh" "$run_dir" inkling
+tmux new-session -d -s "hindsight-qwen4-$stamp" -c "$PWD" \
+  bash "$PWD/benchmark-runner/run_local_system_evals.sh" "$run_dir" qwen4 \
+  --judge gpt-6.1-terra:medium
 ```
 
 Each profile runs a four-case technical smoke, then Retain (42 cases), Reflect

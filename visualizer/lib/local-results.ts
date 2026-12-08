@@ -30,6 +30,7 @@ export type LocalProfile = {
 }
 
 export const localProfiles: LocalProfile[] = [
+  { id: 'qwen4-35b-int3-low', model: 'Qwen4-35B INT3', reasoningMode: 'Low effort', judge: 'terra61-medium', icon: '/logos/qwen.webp', source: { params: '35B · 3-bit quant', price_per_1m: { input: 0.06, output: 0.36, cached_input: 0.003 } } },
   { id: 'qwen35-4b-off', model: 'Qwen3.5 4B', reasoningMode: 'Thinking disabled', icon: '/logos/qwen.webp', source: { params: '4B · 4-bit quant' } },
   { id: 'inkling-2-mini-off', model: 'Inkling 2 Mini', reasoningMode: 'Thinking disabled', source: inklingSource },
   { id: 'inkling-2-mini-minimal', model: 'Inkling 2 Mini', reasoningMode: 'Minimal effort', source: inklingSource },

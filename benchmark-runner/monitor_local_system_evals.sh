@@ -5,16 +5,19 @@ shopt -s nullglob
 repo=$(cd "$(dirname "$0")/.." && pwd)
 run_dir=${1:-$(cat "$repo/results/runs/current-system-evals")}
 printf '%s\n' "$run_dir"
-for queue in qwen inkling; do
+for queue in qwen qwen4 inkling; do
   if [[ -f $run_dir/$queue.log ]]; then
     printf '\n%s queue\n' "$queue"
     tail -n 3 "$run_dir/$queue.log"
   fi
 done
-for profile in "$run_dir"/*/evals.json; do
+for profile in "$run_dir"/*/evals.json "$run_dir"/*/evals-*.json; do
   dir=$(dirname "$profile")
   name=$(basename "$dir")
-  result=$repo/results/leaderboard/evals/local-$name-sol62-high.json
+  config_name=$(basename "$profile" .json)
+  judge_tag=sol62-high
+  [[ $config_name == evals ]] || judge_tag=${config_name#evals-}
+  result=$repo/results/leaderboard/evals/local-$name-$judge_tag.json
   printf '\n%s\n' "$name"
   if [[ -f $result ]]; then
     jq -r '.operations | to_entries[] | "  \(.key) \(.value.passed)/\(.value.total), \(.value.errors) errors, \(.value.tokens.thoughts_tokens // 0) reasoning tokens"' "$result"

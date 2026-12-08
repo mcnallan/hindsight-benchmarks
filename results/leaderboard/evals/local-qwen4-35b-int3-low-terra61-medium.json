@@ -1,0 +1,301 @@
+{
+  "model": "qwen4",
+  "provider": "local-eval",
+  "decision_model": null,
+  "embedder": "retrieval:BAAI/bge-small-en-v1.5",
+  "reranker": "retrieval:cross-encoder/ms-marco-MiniLM-L6-v2",
+  "hindsight_commit": "7b46a07c82f997903230f0fb33deafe9dfd2e22b",
+  "judge": "codex-lb/gpt-6.1-terra:medium",
+  "full": true,
+  "repeats": 2,
+  "timestamp": "20261207T225203Z",
+  "pricing_per_token": {},
+  "score": 86.8,
+  "cost_usd": null,
+  "operations": {
+    "retain": {
+      "passed": 83,
+      "failed": 1,
+      "errors": 0,
+      "tokens": {
+        "calls": 128,
+        "input_tokens": 433008,
+        "cached_tokens": 0,
+        "output_tokens": 54982,
+        "thoughts_tokens": 16954,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 84,
+      "score": 98.8,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-qwen4-35b-int3-low-terra61-medium-20261207T213754Z",
+      "timestamp": "20261207T213754Z",
+      "categories": {
+        "selectivity": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "completeness": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "attribution": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "temporal": {
+          "passed": 7,
+          "total": 8,
+          "failed": [
+            "no-event-date"
+          ]
+        },
+        "language": {
+          "passed": 14,
+          "total": 14,
+          "failed": []
+        },
+        "fidelity": {
+          "passed": 10,
+          "total": 10,
+          "failed": []
+        },
+        "mission": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "mode": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "entities": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "entity_labels": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "inputs": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "no_invention": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        }
+      }
+    },
+    "reflect": {
+      "passed": 28,
+      "failed": 6,
+      "errors": 0,
+      "tokens": {
+        "calls": 156,
+        "input_tokens": 1877341,
+        "cached_tokens": 0,
+        "output_tokens": 49190,
+        "thoughts_tokens": 32403,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 34,
+      "score": 82.4,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-qwen4-35b-int3-low-terra61-medium-20261207T215604Z",
+      "timestamp": "20261207T215604Z",
+      "categories": {
+        "precision": {
+          "passed": 5,
+          "total": 6,
+          "failed": [
+            "hq-numeric-outage"
+          ]
+        },
+        "update": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "aggregation": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "no_overreach": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "source_authority": {
+          "passed": 6,
+          "total": 8,
+          "failed": [
+            "sp-approvals"
+          ]
+        },
+        "pages": {
+          "passed": 1,
+          "total": 4,
+          "failed": [
+            "hq-release-prod",
+            "hq-count-billing"
+          ]
+        },
+        "orchestration": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      }
+    },
+    "consolidation": {
+      "passed": 48,
+      "failed": 2,
+      "errors": 0,
+      "tokens": {
+        "calls": 328,
+        "input_tokens": 2757055,
+        "cached_tokens": 0,
+        "output_tokens": 208898,
+        "thoughts_tokens": 56799,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 50,
+      "score": 96.0,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-qwen4-35b-int3-low-terra61-medium-20261207T221311Z",
+      "timestamp": "20261207T221311Z",
+      "categories": {
+        "merge": {
+          "passed": 5,
+          "total": 6,
+          "failed": [
+            "restatements-merge"
+          ]
+        },
+        "update": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "recency": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "counts": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "entities": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "language": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        },
+        "mission": {
+          "passed": 7,
+          "total": 8,
+          "failed": [
+            "noise-beside-a-routine"
+          ]
+        },
+        "scale": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "repetition": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        }
+      }
+    },
+    "refresh_pages": {
+      "passed": 28,
+      "failed": 12,
+      "errors": 0,
+      "tokens": {
+        "calls": 399,
+        "input_tokens": 4466856,
+        "cached_tokens": 0,
+        "output_tokens": 233445,
+        "thoughts_tokens": 203778,
+        "decision_calls": 0,
+        "decision_input_tokens": 0
+      },
+      "total": 40,
+      "score": 70.0,
+      "cost_usd": null,
+      "run_dir": ".hindsight/runs/local-qwen4-35b-int3-low-terra61-medium-20261207T225203Z",
+      "timestamp": "20261207T225203Z",
+      "categories": {
+        "precision": {
+          "passed": 6,
+          "total": 6,
+          "failed": []
+        },
+        "update": {
+          "passed": 8,
+          "total": 8,
+          "failed": []
+        },
+        "aggregation": {
+          "passed": 2,
+          "total": 8,
+          "failed": [
+            "du-enterprise-plan-0",
+            "du-launch-risk-0",
+            "du-incident-table-0",
+            "hq-count-billing"
+          ]
+        },
+        "no_overreach": {
+          "passed": 3,
+          "total": 4,
+          "failed": [
+            "hq-absent-2024"
+          ]
+        },
+        "stability": {
+          "passed": 4,
+          "total": 6,
+          "failed": [
+            "du-rerecorded-history-0"
+          ]
+        },
+        "consistency": {
+          "passed": 1,
+          "total": 4,
+          "failed": [
+            "pump-maintenance-en-0",
+            "pump-maintenance-zh-0"
+          ]
+        },
+        "orchestration": {
+          "passed": 4,
+          "total": 4,
+          "failed": []
+        }
+      }
+    }
+  }
+}

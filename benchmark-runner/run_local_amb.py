@@ -87,14 +87,26 @@ def score(dataset_name: str, split: str, mode: str, output: Path, model: str, *,
     print(f"{dataset_name}/{split} {mode}: {result.correct}/{result.total_queries}", flush=True)
 
 
-def run(profile_dir: Path) -> None:
+def run(profile_dir: Path, config_path: Path) -> None:
     from hindsight_system_evals.server import start_eval_server
 
-    config = json.loads((profile_dir / "evals.json").read_text())
+    config = json.loads(config_path.read_text())
     [(model, settings)] = [(name, value) for name, value in config["model_settings"].items()
                            if "RETAIN_MAX_COMPLETION_TOKENS" in value]
     provider = config["providers"]["local-eval"]
     retrieval = config["providers"]["retrieval"]
+    if retrieval.get("rerank_provider", "cohere") == "tei":
+        reranker = {
+            "HINDSIGHT_EVAL_SET_RERANKER_PROVIDER": "tei",
+            "HINDSIGHT_EVAL_SET_RERANKER_TEI_URL": retrieval["rerank_url"],
+        }
+    else:
+        reranker = {
+            "HINDSIGHT_EVAL_SET_RERANKER_PROVIDER": "cohere",
+            "HINDSIGHT_EVAL_SET_RERANKER_COHERE_MODEL": "cross-encoder/ms-marco-MiniLM-L6-v2",
+            "HINDSIGHT_EVAL_SET_RERANKER_COHERE_BASE_URL": retrieval["rerank_url"],
+            "HINDSIGHT_EVAL_SET_RERANKER_COHERE_API_KEY": os.environ[retrieval["api_key_env"]],
+        }
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=AMB, text=True).strip()
     if rev != AMB_COMMIT:
         raise RuntimeError(f"AMB must be checked out at {AMB_COMMIT}, found {rev}")
@@ -112,11 +124,8 @@ def run(profile_dir: Path) -> None:
         HINDSIGHT_EVAL_SET_EMBEDDINGS_OPENAI_MODEL="BAAI/bge-small-en-v1.5",
         HINDSIGHT_EVAL_SET_EMBEDDINGS_OPENAI_BASE_URL=retrieval["base_url"],
         HINDSIGHT_EVAL_SET_EMBEDDINGS_OPENAI_API_KEY=os.environ[retrieval["api_key_env"]],
-        HINDSIGHT_EVAL_SET_RERANKER_PROVIDER="cohere",
-        HINDSIGHT_EVAL_SET_RERANKER_COHERE_MODEL="cross-encoder/ms-marco-MiniLM-L6-v2",
-        HINDSIGHT_EVAL_SET_RERANKER_COHERE_BASE_URL=retrieval["rerank_url"],
-        HINDSIGHT_EVAL_SET_RERANKER_COHERE_API_KEY=os.environ[retrieval["api_key_env"]],
         HINDSIGHT_EVAL_SET_WORKER_MAX_SLOTS="4",
+        **reranker,
     )
     child_env = {k: v for k, v in os.environ.items()
                  if not k.startswith(("HINDSIGHT_EVAL_", "TARGET_API_KEY", "EVAL_RETRIEVAL_KEY", "INKLING_API_KEY"))}
@@ -153,6 +162,7 @@ def run(profile_dir: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile_dir", type=Path, nargs="?")
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--score", nargs=5, metavar=("DATASET", "SPLIT", "MODE", "OUTPUT", "MODEL"))
     parser.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
@@ -163,9 +173,10 @@ if __name__ == "__main__":
         if args.profile_dir is None:
             parser.error("profile_dir is required")
         profile_dir = args.profile_dir.resolve()
+        config = (args.config or profile_dir / "evals.json").resolve()
         if not os.getenv("HS_BENCH_AMB_EVAL_ENV"):
-            commit = json.loads((profile_dir / "evals.json").read_text())["hindsight_commit"]
+            commit = json.loads(config.read_text())["hindsight_commit"]
             project = RUNNER / ".hindsight" / commit / "hindsight-system-evals"
             env = os.environ | {"PYTHONPATH": str(RUNNER / "src"), "HS_BENCH_AMB_EVAL_ENV": "1"}
-            os.execvpe("uv", ["uv", "run", "--project", str(project), "python", __file__, str(profile_dir)], env)
-        run(profile_dir)
+            os.execvpe("uv", ["uv", "run", "--project", str(project), "python", __file__, str(profile_dir), "--config", str(config)], env)
+        run(profile_dir, config)
